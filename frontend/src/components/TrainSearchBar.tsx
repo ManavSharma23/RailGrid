@@ -162,11 +162,12 @@ export function TrainSearchBar() {
   const stationSearchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    if (!trainDropdownOpen) return;
     const timer = setTimeout(() => {
       void searchTrains(query);
     }, 150);
     return () => clearTimeout(timer);
-  }, [query, searchTrains]);
+  }, [query, trainDropdownOpen, searchTrains]);
 
   useEffect(() => {
     if (selectedTrain) {

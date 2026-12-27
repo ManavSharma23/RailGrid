@@ -9,7 +9,7 @@ from typing import Any, Optional
 import httpx
 from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, selectinload
 
 from app.config import BACKEND_DIR, get_settings
 from app.models import Train, TrainCoach, TrainStop
@@ -81,7 +81,7 @@ def _persist_train_payload(db: Session, payload: dict[str, Any], data_source: st
     train_number = str(payload["train_number"]).strip()
     existing = db.scalar(
         select(Train)
-        .options(joinedload(Train.stops), joinedload(Train.coaches))
+        .options(selectinload(Train.stops), selectinload(Train.coaches))
         .where(Train.train_number == train_number)
     )
     if existing is not None:
@@ -147,7 +147,7 @@ def _persist_train_payload(db: Session, payload: dict[str, Any], data_source: st
     db.commit()
     return db.scalar(
         select(Train)
-        .options(joinedload(Train.stops), joinedload(Train.coaches))
+        .options(selectinload(Train.stops), selectinload(Train.coaches))
         .where(Train.id == train.id)
     )  # type: ignore[return-value]
 
@@ -299,7 +299,7 @@ async def resolve_train(db: Session, train_number: str) -> Optional[Train]:
     normalized = train_number.strip()
     cached = db.scalar(
         select(Train)
-        .options(joinedload(Train.stops), joinedload(Train.coaches))
+        .options(selectinload(Train.stops), selectinload(Train.coaches))
         .where(Train.train_number == normalized)
     )
     if cached is not None:

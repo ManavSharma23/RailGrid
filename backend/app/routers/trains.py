@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.schemas import TrainCoachOut, TrainDetailOut, TrainSearchResult, TrainStopOut
-from app.services.booking_service import get_coach_availability_counts, lazy_cleanup_expired_locks
+from app.services.booking_service import get_coach_availability_counts
 from app.services.rail_api import resolve_train, search_trains
 
 router = APIRouter(prefix="/api/trains", tags=["Trains"])
@@ -55,8 +55,6 @@ async def get_train_detail(
             detail="from_stop must be strictly less than to_stop",
         )
 
-    lazy_cleanup_expired_locks(db)
-    db.commit()
     unavailable_counts = get_coach_availability_counts(
         db, train.id, effective_date, effective_from, effective_to
     )

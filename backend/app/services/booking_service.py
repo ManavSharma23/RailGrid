@@ -8,7 +8,7 @@ import time
 from typing import Callable, Optional
 
 from fastapi import HTTPException, status
-from sqlalchemy import and_, delete, select
+from sqlalchemy import and_, delete, select, union_all
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
@@ -188,38 +188,30 @@ def get_coach_availability_counts(
     from_stop_order: int,
     to_stop_order: int,
 ) -> dict[str, int]:
-    """Compute unavailable (booked + held) seat counts per coach for the Rake Strip."""
+    """Compute unavailable (booked + held) seat counts per coach for the Rake Strip in one query."""
     now = utcnow()
-    booked_rows = db.execute(
-        select(Booking.coach_code, Booking.seat_number)
-        .where(
-            and_(
-                Booking.train_id == train_id,
-                Booking.journey_date == journey_date,
-                Booking.status == "CONFIRMED",
-                Booking.from_stop_order < to_stop_order,
-                Booking.to_stop_order > from_stop_order,
-            )
+    booked_q = select(Booking.coach_code, Booking.seat_number).where(
+        and_(
+            Booking.train_id == train_id,
+            Booking.journey_date == journey_date,
+            Booking.status == "CONFIRMED",
+            Booking.from_stop_order < to_stop_order,
+            Booking.to_stop_order > from_stop_order,
         )
-        .distinct()
-    ).all()
-
-    held_rows = db.execute(
-        select(SeatLock.coach_code, SeatLock.seat_number)
-        .where(
-            and_(
-                SeatLock.train_id == train_id,
-                SeatLock.journey_date == journey_date,
-                SeatLock.expires_at > now,
-                SeatLock.from_stop_order < to_stop_order,
-                SeatLock.to_stop_order > from_stop_order,
-            )
+    )
+    held_q = select(SeatLock.coach_code, SeatLock.seat_number).where(
+        and_(
+            SeatLock.train_id == train_id,
+            SeatLock.journey_date == journey_date,
+            SeatLock.expires_at > now,
+            SeatLock.from_stop_order < to_stop_order,
+            SeatLock.to_stop_order > from_stop_order,
         )
-        .distinct()
-    ).all()
+    )
+    rows = db.execute(union_all(booked_q, held_q)).all()
 
     unavailable_by_coach: dict[str, set[int]] = {}
-    for coach_code, seat_num in [*booked_rows, *held_rows]:
+    for coach_code, seat_num in rows:
         unavailable_by_coach.setdefault(coach_code, set()).add(seat_num)
 
     return {coach_code: len(seats) for coach_code, seats in unavailable_by_coach.items()}
@@ -239,21 +231,9 @@ def build_coach_layout(
         db, train_number, coach_code, from_stop_order, to_stop_order
     )
     now = utcnow()
-    lazy_cleanup_expired_locks(
-        db,
-        now=now,
-        train_id=train.id,
-        journey_date=journey_date,
-        coach_code=coach.coach_code,
-    )
-    db.commit()
-
     total_bays, templates = generate_coach_template(coach.coach_type)
-    booked_seats, lock_by_seat = get_overlapping_seat_maps(
-        db, train.id, journey_date, coach.coach_code, from_stop_order, to_stop_order
-    )
 
-    # Full-route occupancy for the seat on journey_date (independent of active segment filter)
+    # Full-route occupancy on journey_date (single scan per table; active segment derived in Python)
     all_confirmed = db.scalars(
         select(Booking)
         .where(
@@ -280,8 +260,13 @@ def build_coach_layout(
         .order_by(SeatLock.seat_number, SeatLock.from_stop_order, SeatLock.to_stop_order)
     ).all()
 
+    booked_seats: set[int] = set()
+    lock_by_seat: dict[int, SeatLock] = {}
     occupied_by_seat: dict[int, list[OccupiedSegment]] = {}
+
     for row in all_confirmed:
+        if row.from_stop_order < to_stop_order and row.to_stop_order > from_stop_order:
+            booked_seats.add(row.seat_number)
         from_stop = stops_by_order.get(row.from_stop_order)
         to_stop = stops_by_order.get(row.to_stop_order)
         occupied_by_seat.setdefault(row.seat_number, []).append(
@@ -294,6 +279,8 @@ def build_coach_layout(
             )
         )
     for lock in all_active_locks:
+        if lock.from_stop_order < to_stop_order and lock.to_stop_order > from_stop_order:
+            lock_by_seat[lock.seat_number] = lock
         from_stop = stops_by_order.get(lock.from_stop_order)
         to_stop = stops_by_order.get(lock.to_stop_order)
         kind = (

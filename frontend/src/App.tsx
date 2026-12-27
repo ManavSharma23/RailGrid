@@ -20,10 +20,7 @@ export function App() {
   const setToast = useTrainStore((s) => s.setToast);
 
   useEffect(() => {
-    void (async () => {
-      await hydrateAuth();
-      await selectTrain('12952');
-    })();
+    void Promise.all([hydrateAuth(), selectTrain('12952')]);
   }, [hydrateAuth, selectTrain]);
 
   useEffect(() => {
