@@ -16,6 +16,9 @@ DEMO_EMAIL = "demo@railview.in"
 DEMO_PASSWORD = "demo1234"
 DEMO_NAME = "Demo Traveler"
 
+SYSTEM_SEED_EMAIL = "system@railview.in"
+SYSTEM_SEED_NAME = "RailView Showcase Seed"
+
 
 def hash_password(password: str) -> str:
     """Hash a plaintext password using bcrypt."""
@@ -71,6 +74,21 @@ def ensure_demo_user(db: Session) -> User:
             email=DEMO_EMAIL,
             full_name=DEMO_NAME,
             password_hash=hash_password(DEMO_PASSWORD),
+        )
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+    return user
+
+
+def ensure_system_seed_user(db: Session) -> User:
+    """Ensure the internal showcase user used for startup partial-leg demo bookings exists."""
+    user = db.scalar(select(User).where(User.email == SYSTEM_SEED_EMAIL))
+    if user is None:
+        user = User(
+            email=SYSTEM_SEED_EMAIL,
+            full_name=SYSTEM_SEED_NAME,
+            password_hash=hash_password("railview-system-seed-no-login"),
         )
         db.add(user)
         db.commit()

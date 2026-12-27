@@ -2,6 +2,9 @@
 
 from datetime import date
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
+
+from app.services.booking_service import seed_demo_partial_bookings
 
 
 def test_segment_overlap_adjacent_touch_and_cancellation(
@@ -131,3 +134,44 @@ def test_smart_group_recommender_prioritizes_seniors_away_from_washroom(
     # Must avoid washroom bays (1 and 9) and keep all 4 in 1 middle bay
     assert len(top["bays"]) == 1
     assert top["bays"][0] not in (1, 9)
+
+
+def test_occupied_segments_and_seed_partial_idempotency(
+    client: TestClient, db_session: Session
+) -> None:
+    today = date.today().isoformat()
+
+    inserted_first = seed_demo_partial_bookings(db_session)
+    assert inserted_first == 7
+    # Second call must be a clean no-op
+    assert seed_demo_partial_bookings(db_session) == 0
+
+    full_layout = client.get(
+        f"/api/trains/12952/coaches/B1/layout?date={today}&from_stop=1&to_stop=7"
+    )
+    assert full_layout.status_code == 200
+    full_data = full_layout.json()
+    assert full_data["available_count"] == 67
+
+    seat15_full = next(s for s in full_data["seats"] if s["seat_number"] == 15)
+    assert seat15_full["status"] == "BOOKED"
+    assert seat15_full["occupied_segments"] == [
+        {
+            "from_seq": 1,
+            "to_seq": 2,
+            "from_code": "NDLS",
+            "to_code": "KOTA",
+            "kind": "BOOKED",
+        }
+    ]
+
+    # Switching boarding to KOTA (stop 2 -> 7) makes Seat 15 AVAILABLE while keeping NDLS -> KOTA occupied
+    kota_layout = client.get(
+        f"/api/trains/12952/coaches/B1/layout?date={today}&from_stop=2&to_stop=7"
+    )
+    assert kota_layout.status_code == 200
+    seat15_kota = next(s for s in kota_layout.json()["seats"] if s["seat_number"] == 15)
+    assert seat15_kota["status"] == "AVAILABLE"
+    assert len(seat15_kota["occupied_segments"]) == 1
+    assert seat15_kota["occupied_segments"][0]["from_code"] == "NDLS"
+    assert seat15_kota["occupied_segments"][0]["to_code"] == "KOTA"

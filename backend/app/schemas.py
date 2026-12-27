@@ -84,6 +84,14 @@ class TrainDetailOut(BaseModel):
 SeatStatus = Literal["AVAILABLE", "SELECTED", "HELD", "BOOKED"]
 
 
+class OccupiedSegment(BaseModel):
+    from_seq: int
+    to_seq: int
+    from_code: str
+    to_code: str
+    kind: Literal["BOOKED", "HELD", "YOUR_HOLD"]
+
+
 class SeatTemplate(BaseModel):
     seat_number: int
     bay: int
@@ -101,6 +109,7 @@ class SeatTemplate(BaseModel):
 class SeatItem(SeatTemplate):
     status: SeatStatus
     hold_expires_at: Optional[datetime] = None
+    occupied_segments: list[OccupiedSegment] = Field(default_factory=list)
 
 
 class CoachLayoutOut(BaseModel):

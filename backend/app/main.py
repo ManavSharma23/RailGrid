@@ -9,16 +9,18 @@ from app.config import get_settings
 from app.database import Base, SessionLocal, engine
 from app.routers import auth, bookings, coaches, trains
 from app.services.auth_service import ensure_demo_user
+from app.services.booking_service import seed_demo_partial_bookings
 from app.services.rail_api import seed_all_trains
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    """Create tables if needed and ensure seed trains and demo user exist."""
+    """Create tables if needed and ensure seed trains, demo user, and sample partial bookings exist."""
     Base.metadata.create_all(bind=engine)
     with SessionLocal() as db:
         seed_all_trains(db)
         ensure_demo_user(db)
+        seed_demo_partial_bookings(db)
     yield
 
 

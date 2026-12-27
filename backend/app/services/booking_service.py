@@ -21,12 +21,14 @@ from app.schemas import (
     ConfirmBookingRequest,
     HoldRequest,
     HoldResponse,
+    OccupiedSegment,
     ReleaseHoldRequest,
     SeatItem,
     SeatStatus,
     SimulateRaceRequest,
     SimulateRaceResponse,
 )
+from app.services.auth_service import ensure_system_seed_user
 from app.services.coach_templates import generate_coach_template
 
 
@@ -231,17 +233,82 @@ def build_coach_layout(
     to_stop_order: int,
     current_user_id: Optional[int] = None,
 ) -> CoachLayoutOut:
-    """Return 3D-ready seat templates enriched with live segment availability status."""
-    train, coach, _ = _resolve_train_and_coach(
+    """Return 3D-ready seat templates enriched with live segment availability and full-route occupied segments."""
+    train, coach, stops_by_order = _resolve_train_and_coach(
         db, train_number, coach_code, from_stop_order, to_stop_order
     )
-    lazy_cleanup_expired_locks(db)
+    now = utcnow()
+    lazy_cleanup_expired_locks(
+        db,
+        now=now,
+        train_id=train.id,
+        journey_date=journey_date,
+        coach_code=coach.coach_code,
+    )
     db.commit()
 
     total_bays, templates = generate_coach_template(coach.coach_type)
     booked_seats, lock_by_seat = get_overlapping_seat_maps(
         db, train.id, journey_date, coach.coach_code, from_stop_order, to_stop_order
     )
+
+    # Full-route occupancy for the seat on journey_date (independent of active segment filter)
+    all_confirmed = db.scalars(
+        select(Booking)
+        .where(
+            and_(
+                Booking.train_id == train.id,
+                Booking.journey_date == journey_date,
+                Booking.coach_code == coach.coach_code,
+                Booking.status == "CONFIRMED",
+            )
+        )
+        .order_by(Booking.seat_number, Booking.from_stop_order, Booking.to_stop_order)
+    ).all()
+
+    all_active_locks = db.scalars(
+        select(SeatLock)
+        .where(
+            and_(
+                SeatLock.train_id == train.id,
+                SeatLock.journey_date == journey_date,
+                SeatLock.coach_code == coach.coach_code,
+                SeatLock.expires_at > now,
+            )
+        )
+        .order_by(SeatLock.seat_number, SeatLock.from_stop_order, SeatLock.to_stop_order)
+    ).all()
+
+    occupied_by_seat: dict[int, list[OccupiedSegment]] = {}
+    for row in all_confirmed:
+        from_stop = stops_by_order.get(row.from_stop_order)
+        to_stop = stops_by_order.get(row.to_stop_order)
+        occupied_by_seat.setdefault(row.seat_number, []).append(
+            OccupiedSegment(
+                from_seq=row.from_stop_order,
+                to_seq=row.to_stop_order,
+                from_code=from_stop.station_code if from_stop else f"S{row.from_stop_order}",
+                to_code=to_stop.station_code if to_stop else f"S{row.to_stop_order}",
+                kind="BOOKED",
+            )
+        )
+    for lock in all_active_locks:
+        from_stop = stops_by_order.get(lock.from_stop_order)
+        to_stop = stops_by_order.get(lock.to_stop_order)
+        kind = (
+            "YOUR_HOLD"
+            if current_user_id is not None and lock.user_id == current_user_id
+            else "HELD"
+        )
+        occupied_by_seat.setdefault(lock.seat_number, []).append(
+            OccupiedSegment(
+                from_seq=lock.from_stop_order,
+                to_seq=lock.to_stop_order,
+                from_code=from_stop.station_code if from_stop else f"S{lock.from_stop_order}",
+                to_code=to_stop.station_code if to_stop else f"S{lock.to_stop_order}",
+                kind=kind,
+            )
+        )
 
     items: list[SeatItem] = []
     available_count = 0
@@ -267,11 +334,16 @@ def build_coach_layout(
             seat_status = "AVAILABLE"
             available_count += 1
 
+        segments = sorted(
+            occupied_by_seat.get(tpl.seat_number, []),
+            key=lambda s: (s.from_seq, s.to_seq),
+        )
         items.append(
             SeatItem(
                 **tpl.model_dump(),
                 status=seat_status,
                 hold_expires_at=hold_exp,
+                occupied_segments=segments,
             )
         )
 
@@ -717,3 +789,89 @@ def simulate_race(
         elapsed_ms=elapsed_ms,
         winning_pnr=winning_pnr,
     )
+
+
+def seed_demo_partial_bookings(
+    db: Session, target_date: Optional[date] = None
+) -> int:
+    """
+    Idempotently seed realistic partial-segment and full-route showcase bookings
+    for today's date on train 12952 (Coaches B1 and A4) so the explorer opens with
+    live mixed segment availability.
+    """
+    journey_day = target_date or date.today()
+    train = db.scalar(
+        select(Train)
+        .options(joinedload(Train.stops))
+        .where(Train.train_number == "12952")
+    )
+    if train is None or len(train.stops) < 7:
+        return 0
+
+    system_user = ensure_system_seed_user(db)
+    existing_seed = db.scalar(
+        select(Booking.id)
+        .where(
+            Booking.train_id == train.id,
+            Booking.journey_date == journey_day,
+            Booking.user_id == system_user.id,
+        )
+        .limit(1)
+    )
+    if existing_seed is not None:
+        return 0
+
+    # Seed specs: (coach_code, seat_number, from_stop, to_stop, passenger_name, age)
+    specs = [
+        ("B1", 15, 1, 2, "Aarav Mehta", 34),      # NDLS -> KOTA (leaves KOTA -> MMCT free)
+        ("B1", 22, 3, 7, "Priya Nair", 29),       # RTM -> MMCT (leaves NDLS -> RTM free)
+        ("B1", 47, 1, 3, "Vikram Joshi", 41),     # NDLS -> RTM (leaves RTM -> MMCT free)
+        ("B1", 3, 1, 7, "Sunita Kulkarni", 63),   # Full route NDLS -> MMCT
+        ("B1", 4, 1, 7, "Rajesh Kulkarni", 66),   # Full route NDLS -> MMCT
+        ("A4", 11, 1, 3, "Neha Kapoor", 31),      # NDLS -> RTM in 2AC
+        ("A4", 43, 2, 5, "Kabir Rao", 37),        # KOTA -> ST on Bay 8 half-bay
+    ]
+
+    inserted = 0
+    now = utcnow()
+    for coach_code, seat_num, from_seq, to_seq, name, age in specs:
+        overlap = db.scalar(
+            select(Booking.id)
+            .where(
+                and_(
+                    Booking.train_id == train.id,
+                    Booking.journey_date == journey_day,
+                    Booking.coach_code == coach_code,
+                    Booking.seat_number == seat_num,
+                    Booking.status == "CONFIRMED",
+                    Booking.from_stop_order < to_seq,
+                    Booking.to_stop_order > from_seq,
+                )
+            )
+            .limit(1)
+        )
+        if overlap is not None:
+            continue
+
+        pnr = _generate_unique_pnr(db)
+        db.add(
+            Booking(
+                pnr=pnr,
+                user_id=system_user.id,
+                train_id=train.id,
+                journey_date=journey_day,
+                coach_code=coach_code,
+                seat_number=seat_num,
+                from_stop_order=from_seq,
+                to_stop_order=to_seq,
+                passenger_name=name,
+                passenger_age=age,
+                status="CONFIRMED",
+                created_at=now,
+            )
+        )
+        inserted += 1
+
+    if inserted > 0:
+        db.commit()
+    return inserted
