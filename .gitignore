@@ -12,6 +12,8 @@ __pycache__/
 backend/.venv/
 .pytest_cache/
 *.db
+*.db-shm
+*.db-wal
 *.sqlite
 *.sqlite3
 
@@ -20,6 +22,7 @@ node_modules/
 frontend/node_modules/
 frontend/dist/
 .vite/
+*.tsbuildinfo
 
 # OS / Editor
 .DS_Store
