@@ -72,3 +72,48 @@ def test_stateless_lookup_endpoint(client: TestClient) -> None:
 
     bad = client.get("/api/coaches/lookup?coach_type=1A&seat_number=47")
     assert bad.status_code == 400
+
+
+def test_railradar_normalization_and_extra_coach_codes() -> None:
+    from app.services.rail_api import normalize_coach_code, normalize_railradar_payload
+
+    assert normalize_coach_code("ENG") == ("LOCO", "LOCO", None, False, 0)
+    assert normalize_coach_code("AE1") == ("AE1", "2A", None, True, 46)
+    assert normalize_coach_code("LPR") == ("LPR", "EOG", None, False, 0)
+    assert normalize_coach_code("VP") == ("VP", "SLR", None, False, 0)
+
+    normalized = normalize_railradar_payload(
+        "12919",
+        {
+            "success": True,
+            "data": {
+                "train": {
+                    "number": "12919",
+                    "name": "Malwa SF Express",
+                    "source": {"code": "DADN"},
+                    "destination": {"code": "SVDK"},
+                    "coachPosition": "ENG-LPR-B1-A1-VP",
+                },
+                "route": [
+                    {
+                        "sequence": 1,
+                        "station": {"code": "DADN", "name": "Dr. Ambedkar Nagar"},
+                        "departure": "11:50",
+                        "distance": 0,
+                    },
+                    {
+                        "sequence": 2,
+                        "station": {"code": "INDB", "name": "Indore Jn"},
+                        "arrival": "12:05",
+                        "departure": "12:15",
+                        "distance": 21.1,
+                    },
+                ],
+            },
+        },
+    )
+    assert normalized is not None
+    assert normalized["train_number"] == "12919"
+    assert len(normalized["stops"]) == 2
+    assert normalized["coaches"] == ["ENG", "LPR", "B1", "A1", "VP"]
+

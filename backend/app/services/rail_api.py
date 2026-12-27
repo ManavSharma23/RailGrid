@@ -33,10 +33,15 @@ def normalize_coach_code(raw_code: str) -> tuple[str, str, Optional[str], bool, 
     """
     code = raw_code.strip().upper()
 
-    if code in {"LOCO", "ENGINE"}:
-        return code, "LOCO", None, False, 0
-    if code.startswith("EOG") or code.startswith("SLR") or code.startswith("DL"):
-        ctype = "EOG" if code.startswith("EOG") else ("SLR" if code.startswith("SLR") else "DL")
+    if code in {"LOCO", "ENGINE", "ENG"}:
+        return "LOCO" if code in {"ENGINE", "ENG"} else code, "LOCO", None, False, 0
+    if code.startswith(("EOG", "LPR")) or code.startswith(("SLR", "VP")) or code.startswith("DL"):
+        if code.startswith(("EOG", "LPR")):
+            ctype = "EOG"
+        elif code.startswith(("SLR", "VP")):
+            ctype = "SLR"
+        else:
+            ctype = "DL"
         return code, ctype, None, False, 0
     if code == "PC":
         return code, "PC", None, False, 0
@@ -45,7 +50,7 @@ def normalize_coach_code(raw_code: str) -> tuple[str, str, Optional[str], bool, 
 
     if re.match(r"^H\d+$", code):
         return code, "1A", None, True, COACH_SEAT_COUNTS["1A"]
-    if re.match(r"^A\d+$", code):
+    if re.match(r"^(AE|A)\d+$", code):
         return code, "2A", None, True, COACH_SEAT_COUNTS["2A"]
     if re.match(r"^(BE|B)\d+$", code):
         return code, "3A", None, True, COACH_SEAT_COUNTS["3A"]
@@ -157,9 +162,65 @@ def seed_all_trains(db: Session) -> int:
     return inserted
 
 
+def normalize_railradar_payload(
+    train_number: str,
+    schedule_json: dict[str, Any],
+    coaches_json: Optional[dict[str, Any]] = None,
+) -> Optional[dict[str, Any]]:
+    """Convert RailRadar /v1/trains/{number} + /coaches payloads into internal train schema."""
+    data = schedule_json.get("data") if isinstance(schedule_json, dict) else None
+    if not isinstance(data, dict):
+        return None
+    train_meta = data.get("train")
+    route = data.get("route")
+    if not isinstance(train_meta, dict) or not isinstance(route, list) or not route:
+        return None
+
+    stops: list[dict[str, Any]] = []
+    for idx, stop in enumerate(route, start=1):
+        station = stop.get("station") or {}
+        code = str(station.get("code") or "").strip().upper()
+        if not code:
+            continue
+        stops.append(
+            {
+                "stop_order": idx,
+                "station_code": code,
+                "station_name": str(station.get("name") or code).strip(),
+                "arrival_time": stop.get("arrival"),
+                "departure_time": stop.get("departure"),
+                "distance_km": int(round(float(stop.get("distance") or 0))),
+            }
+        )
+    if len(stops) < 2:
+        return None
+
+    coach_codes: list[str] = []
+    coach_data = coaches_json.get("data") if isinstance(coaches_json, dict) else None
+    if isinstance(coach_data, dict) and isinstance(coach_data.get("rake"), list):
+        coach_codes = [str(c.get("code") or "").strip() for c in coach_data["rake"] if c.get("code")]
+    elif isinstance(train_meta.get("coachPosition"), str):
+        coach_codes = [c.strip() for c in train_meta["coachPosition"].split("-") if c.strip()]
+
+    if not coach_codes:
+        return None
+
+    src_code = str((train_meta.get("source") or {}).get("code") or stops[0]["station_code"]).upper()
+    dst_code = str((train_meta.get("destination") or {}).get("code") or stops[-1]["station_code"]).upper()
+
+    return {
+        "train_number": str(train_meta.get("number") or train_number).strip(),
+        "train_name": str(train_meta.get("name") or f"Train {train_number}").strip(),
+        "source_code": src_code,
+        "dest_code": dst_code,
+        "stops": stops,
+        "coaches": coach_codes,
+    }
+
+
 async def _fetch_from_external_api(train_number: str) -> Optional[dict[str, Any]]:
     """
-    Optional external Railway API adapter.
+    External Railway API adapter (supports RailRadar /v1/trains/{number} + /coaches).
     Returns normalized payload if RAIL_API_URL & RAIL_API_KEY are set and return valid data,
     otherwise returns None so the caller falls back cleanly to seed_trains.json.
     """
@@ -167,16 +228,30 @@ async def _fetch_from_external_api(train_number: str) -> Optional[dict[str, Any]
     if not settings.RAIL_API_URL or not settings.RAIL_API_KEY:
         return None
 
-    headers = {"x-rapidapi-key": settings.RAIL_API_KEY}
+    base = settings.RAIL_API_URL.rstrip("/")
+    headers: dict[str, str] = {"Authorization": f"Bearer {settings.RAIL_API_KEY}"}
     if settings.RAIL_API_HOST:
+        headers["x-rapidapi-key"] = settings.RAIL_API_KEY
         headers["x-rapidapi-host"] = settings.RAIL_API_HOST
 
     try:
         async with httpx.AsyncClient(timeout=8.0) as client:
-            resp = await client.get(
-                f"{settings.RAIL_API_URL.rstrip('/')}/trains/{train_number}",
-                headers=headers,
-            )
+            if "railradar.in" in base:
+                sched_resp = await client.get(
+                    f"{base}/v1/trains/{train_number}",
+                    params={"haltsOnly": "true"},
+                    headers=headers,
+                )
+                if sched_resp.status_code != 200:
+                    return None
+                coaches_resp = await client.get(
+                    f"{base}/v1/trains/{train_number}/coaches",
+                    headers=headers,
+                )
+                coaches_json = coaches_resp.json() if coaches_resp.status_code == 200 else None
+                return normalize_railradar_payload(train_number, sched_resp.json(), coaches_json)
+
+            resp = await client.get(f"{base}/trains/{train_number}", headers=headers)
             if resp.status_code != 200:
                 return None
             data = resp.json()
