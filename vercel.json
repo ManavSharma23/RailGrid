@@ -4,7 +4,7 @@
     "frontend": {
       "root": "frontend",
       "rewrites": [
-        { "source": "/((?!api/|assets/|favicon\\.svg).*)", "destination": "/index.html" }
+        { "source": "/((?!assets/|favicon\\.svg).*)", "destination": "/index.html" }
       ]
     },
     "backend": {
@@ -14,6 +14,6 @@
   },
   "rewrites": [
     { "source": "/api/(.*)", "destination": { "service": "backend" } },
-    { "source": "/((?!api/|assets/|favicon\\.svg).*)", "destination": { "service": "frontend" } }
+    { "source": "/(.*)", "destination": { "service": "frontend" } }
   ]
 }
