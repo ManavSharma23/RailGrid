@@ -138,21 +138,21 @@ sequenceDiagram
     participant DB as SQL Database (ACID Tx)
 
     par 20 Simultaneous Requests for Seat 1
-        T1->>API: POST /api/bookings/confirm (Seat 1, Stop 1→6)
-        T2->>API: POST /api/bookings/confirm (Seat 1, Stop 1→6)
+        T1->>API: POST /api/bookings/confirm (Seat 1, Stop 1 to 6)
+        T2->>API: POST /api/bookings/confirm (Seat 1, Stop 1 to 6)
     end
 
     API->>DB: BEGIN + Acquire Lock (SELECT ... FOR UPDATE / RLock)
-    Note over DB: Thread 1 acquires lock first; Threads 2..20 wait
+    Note over DB: Thread 1 acquires lock first, Threads 2..20 wait
 
-    API->>DB: Check overlapping bookings & foreign seat_locks
+    API->>DB: Check overlapping bookings and foreign seat_locks
     DB-->>API: 0 overlaps found
     API->>DB: INSERT confirmed booking (PNR) + DELETE hold + COMMIT
     API-->>T1: 201 Created (PNR Confirmed)
 
-    Note over DB: Lock released — Threads 2..20 proceed sequentially
+    Note over DB: Lock released, Threads 2..20 proceed sequentially
     API->>DB: Check overlapping bookings for Thread 2..20
-    DB-->>API: 1 overlap found (Thread 1's PNR)
+    DB-->>API: 1 overlap found (Thread 1 PNR)
     API->>DB: ROLLBACK
     API-->>T2: 409 Conflict (Seat already booked for this segment)
 ```
