@@ -1,0 +1,214 @@
+[
+  {
+    "train_number": "12952",
+    "train_name": "Mumbai Tejas Rajdhani Express",
+    "source_code": "NDLS",
+    "dest_code": "MMCT",
+    "stops": [
+      {"stop_order": 1, "station_code": "NDLS", "station_name": "New Delhi", "arrival_time": null, "departure_time": "16:55", "distance_km": 0},
+      {"stop_order": 2, "station_code": "KOTA", "station_name": "Kota Junction", "arrival_time": "21:30", "departure_time": "21:40", "distance_km": 465},
+      {"stop_order": 3, "station_code": "RTM", "station_name": "Ratlam Junction", "arrival_time": "00:25", "departure_time": "00:28", "distance_km": 731},
+      {"stop_order": 4, "station_code": "BRC", "station_name": "Vadodara Junction", "arrival_time": "03:41", "departure_time": "03:51", "distance_km": 992},
+      {"stop_order": 5, "station_code": "ST", "station_name": "Surat", "arrival_time": "05:13", "departure_time": "05:18", "distance_km": 1121},
+      {"stop_order": 6, "station_code": "BVI", "station_name": "Borivali", "arrival_time": "07:45", "departure_time": "07:48", "distance_km": 1354},
+      {"stop_order": 7, "station_code": "MMCT", "station_name": "Mumbai Central", "arrival_time": "08:35", "departure_time": null, "distance_km": 1384}
+    ],
+    "coaches": ["LOCO", "EOG", "H1", "A1", "A2", "A3", "A4", "A5", "PC", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "B9", "B10", "EOG"]
+  },
+  {
+    "train_number": "12302",
+    "train_name": "Howrah Rajdhani Express",
+    "source_code": "NDLS",
+    "dest_code": "HWH",
+    "stops": [
+      {"stop_order": 1, "station_code": "NDLS", "station_name": "New Delhi", "arrival_time": null, "departure_time": "16:50", "distance_km": 0},
+      {"stop_order": 2, "station_code": "CNB", "station_name": "Kanpur Central", "arrival_time": "21:32", "departure_time": "21:37", "distance_km": 440},
+      {"stop_order": 3, "station_code": "PRYJ", "station_name": "Prayagraj Junction", "arrival_time": "23:38", "departure_time": "23:40", "distance_km": 635},
+      {"stop_order": 4, "station_code": "DDU", "station_name": "Pt. DD Upadhyaya Jn", "arrival_time": "01:28", "departure_time": "01:38", "distance_km": 788},
+      {"stop_order": 5, "station_code": "GAYA", "station_name": "Gaya Junction", "arrival_time": "03:38", "departure_time": "03:43", "distance_km": 991},
+      {"stop_order": 6, "station_code": "DHN", "station_name": "Dhanbad Junction", "arrival_time": "06:22", "departure_time": "06:27", "distance_km": 1190},
+      {"stop_order": 7, "station_code": "HWH", "station_name": "Howrah Junction", "arrival_time": "09:55", "departure_time": null, "distance_km": 1449}
+    ],
+    "coaches": ["LOCO", "EOG", "H1", "H2", "A1", "A2", "A3", "A4", "A5", "PC", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "B9", "EOG"]
+  },
+  {
+    "train_number": "22436",
+    "train_name": "Varanasi Vande Bharat Express",
+    "source_code": "NDLS",
+    "dest_code": "BSB",
+    "stops": [
+      {"stop_order": 1, "station_code": "NDLS", "station_name": "New Delhi", "arrival_time": null, "departure_time": "06:00", "distance_km": 0},
+      {"stop_order": 2, "station_code": "CNB", "station_name": "Kanpur Central", "arrival_time": "10:08", "departure_time": "10:10", "distance_km": 440},
+      {"stop_order": 3, "station_code": "PRYJ", "station_name": "Prayagraj Junction", "arrival_time": "12:08", "departure_time": "12:10", "distance_km": 635},
+      {"stop_order": 4, "station_code": "BSB", "station_name": "Varanasi Junction", "arrival_time": "14:00", "departure_time": null, "distance_km": 759}
+    ],
+    "coaches": ["LOCO", "C1", "C2", "C3", "C4", "C5", "C6", "C7", "E1", "E2", "C8", "C9", "C10", "C11", "C12", "C13", "C14"]
+  },
+  {
+    "train_number": "12002",
+    "train_name": "Rani Kamalapati Shatabdi Express",
+    "source_code": "NDLS",
+    "dest_code": "RKMP",
+    "stops": [
+      {"stop_order": 1, "station_code": "NDLS", "station_name": "New Delhi", "arrival_time": null, "departure_time": "06:00", "distance_km": 0},
+      {"stop_order": 2, "station_code": "AGC", "station_name": "Agra Cantt", "arrival_time": "07:50", "departure_time": "07:55", "distance_km": 195},
+      {"stop_order": 3, "station_code": "GWL", "station_name": "Gwalior Junction", "arrival_time": "09:10", "departure_time": "09:15", "distance_km": 313},
+      {"stop_order": 4, "station_code": "VGLJ", "station_name": "Virangana Lakshmibai Jn", "arrival_time": "10:35", "departure_time": "10:40", "distance_km": 410},
+      {"stop_order": 5, "station_code": "BPL", "station_name": "Bhopal Junction", "arrival_time": "14:15", "departure_time": "14:20", "distance_km": 701},
+      {"stop_order": 6, "station_code": "RKMP", "station_name": "Rani Kamalapati", "arrival_time": "14:40", "departure_time": null, "distance_km": 708}
+    ],
+    "coaches": ["LOCO", "EOG", "E1", "E2", "C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C11", "C12", "EOG"]
+  },
+  {
+    "train_number": "12260",
+    "train_name": "Sealdah Duronto Express",
+    "source_code": "NDLS",
+    "dest_code": "SDAH",
+    "stops": [
+      {"stop_order": 1, "station_code": "NDLS", "station_name": "New Delhi", "arrival_time": null, "departure_time": "19:45", "distance_km": 0},
+      {"stop_order": 2, "station_code": "CNB", "station_name": "Kanpur Central", "arrival_time": "00:35", "departure_time": "00:40", "distance_km": 440},
+      {"stop_order": 3, "station_code": "DDU", "station_name": "Pt. DD Upadhyaya Jn", "arrival_time": "04:05", "departure_time": "04:15", "distance_km": 788},
+      {"stop_order": 4, "station_code": "DHN", "station_name": "Dhanbad Junction", "arrival_time": "08:50", "departure_time": "08:55", "distance_km": 1190},
+      {"stop_order": 5, "station_code": "SDAH", "station_name": "Sealdah", "arrival_time": "12:50", "departure_time": null, "distance_km": 1453}
+    ],
+    "coaches": ["LOCO", "EOG", "H1", "A1", "A2", "A3", "PC", "B1", "B2", "B3", "B4", "B5", "B6", "M1", "M2", "S1", "S2", "S3", "EOG"]
+  },
+  {
+    "train_number": "12627",
+    "train_name": "Karnataka Express",
+    "source_code": "SBC",
+    "dest_code": "NDLS",
+    "stops": [
+      {"stop_order": 1, "station_code": "SBC", "station_name": "KSR Bengaluru", "arrival_time": null, "departure_time": "19:20", "distance_km": 0},
+      {"stop_order": 2, "station_code": "GTL", "station_name": "Guntakal Junction", "arrival_time": "01:25", "departure_time": "01:30", "distance_km": 382},
+      {"stop_order": 3, "station_code": "SUR", "station_name": "Solapur", "arrival_time": "07:15", "departure_time": "07:20", "distance_km": 747},
+      {"stop_order": 4, "station_code": "MMR", "station_name": "Manmad Junction", "arrival_time": "13:55", "departure_time": "14:00", "distance_km": 1152},
+      {"stop_order": 5, "station_code": "BPL", "station_name": "Bhopal Junction", "arrival_time": "22:30", "departure_time": "22:35", "distance_km": 1705},
+      {"stop_order": 6, "station_code": "AGC", "station_name": "Agra Cantt", "arrival_time": "05:50", "departure_time": "05:55", "distance_km": 2211},
+      {"stop_order": 7, "station_code": "NDLS", "station_name": "New Delhi", "arrival_time": "09:00", "departure_time": null, "distance_km": 2406}
+    ],
+    "coaches": ["LOCO", "SLR", "GEN", "H1", "A1", "A2", "B1", "B2", "B3", "B4", "B5", "M1", "PC", "S1", "S2", "S3", "S4", "S5", "S6", "GEN", "SLR"]
+  },
+  {
+    "train_number": "12802",
+    "train_name": "Purushottam Express",
+    "source_code": "NDLS",
+    "dest_code": "PURI",
+    "stops": [
+      {"stop_order": 1, "station_code": "NDLS", "station_name": "New Delhi", "arrival_time": null, "departure_time": "22:40", "distance_km": 0},
+      {"stop_order": 2, "station_code": "CNB", "station_name": "Kanpur Central", "arrival_time": "04:00", "departure_time": "04:05", "distance_km": 440},
+      {"stop_order": 3, "station_code": "PRYJ", "station_name": "Prayagraj Junction", "arrival_time": "06:55", "departure_time": "07:00", "distance_km": 635},
+      {"stop_order": 4, "station_code": "GAYA", "station_name": "Gaya Junction", "arrival_time": "12:15", "departure_time": "12:20", "distance_km": 991},
+      {"stop_order": 5, "station_code": "TATA", "station_name": "Tatanagar Junction", "arrival_time": "19:55", "departure_time": "20:05", "distance_km": 1398},
+      {"stop_order": 6, "station_code": "BBS", "station_name": "Bhubaneswar", "arrival_time": "03:45", "departure_time": "03:50", "distance_km": 1791},
+      {"stop_order": 7, "station_code": "PURI", "station_name": "Puri", "arrival_time": "05:25", "departure_time": null, "distance_km": 1854}
+    ],
+    "coaches": ["LOCO", "EOG", "GEN", "A1", "A2", "B1", "B2", "B3", "B4", "M1", "M2", "PC", "S1", "S2", "S3", "S4", "S5", "S6", "GEN", "SLR"]
+  },
+  {
+    "train_number": "12904",
+    "train_name": "Golden Temple Mail",
+    "source_code": "ASR",
+    "dest_code": "MMCT",
+    "stops": [
+      {"stop_order": 1, "station_code": "ASR", "station_name": "Amritsar Junction", "arrival_time": null, "departure_time": "18:55", "distance_km": 0},
+      {"stop_order": 2, "station_code": "LDH", "station_name": "Ludhiana Junction", "arrival_time": "21:00", "departure_time": "21:10", "distance_km": 136},
+      {"stop_order": 3, "station_code": "UMB", "station_name": "Ambala Cantt", "arrival_time": "22:50", "departure_time": "22:55", "distance_km": 249},
+      {"stop_order": 4, "station_code": "NZM", "station_name": "Hazrat Nizamuddin", "arrival_time": "03:45", "departure_time": "04:00", "distance_km": 465},
+      {"stop_order": 5, "station_code": "KOTA", "station_name": "Kota Junction", "arrival_time": "10:15", "departure_time": "10:25", "distance_km": 923},
+      {"stop_order": 6, "station_code": "BRC", "station_name": "Vadodara Junction", "arrival_time": "18:05", "departure_time": "18:15", "distance_km": 1450},
+      {"stop_order": 7, "station_code": "MMCT", "station_name": "Mumbai Central", "arrival_time": "23:35", "departure_time": null, "distance_km": 1842}
+    ],
+    "coaches": ["LOCO", "EOG", "H1", "A1", "A2", "B1", "B2", "B3", "B4", "B5", "PC", "S1", "S2", "S3", "S4", "S5", "S6", "GEN", "SLR"]
+  },
+  {
+    "train_number": "12138",
+    "train_name": "Punjab Mail",
+    "source_code": "FZR",
+    "dest_code": "CSMT",
+    "stops": [
+      {"stop_order": 1, "station_code": "FZR", "station_name": "Firozpur Cantt", "arrival_time": null, "departure_time": "21:40", "distance_km": 0},
+      {"stop_order": 2, "station_code": "NDLS", "station_name": "New Delhi", "arrival_time": "05:00", "departure_time": "05:15", "distance_km": 386},
+      {"stop_order": 3, "station_code": "AGC", "station_name": "Agra Cantt", "arrival_time": "07:55", "departure_time": "08:00", "distance_km": 581},
+      {"stop_order": 4, "station_code": "BPL", "station_name": "Bhopal Junction", "arrival_time": "16:35", "departure_time": "16:40", "distance_km": 1087},
+      {"stop_order": 5, "station_code": "BSL", "station_name": "Bhusaval Junction", "arrival_time": "23:45", "departure_time": "23:50", "distance_km": 1485},
+      {"stop_order": 6, "station_code": "CSMT", "station_name": "Chhatrapati Shivaji Maharaj Trm", "arrival_time": "07:35", "departure_time": null, "distance_km": 1930}
+    ],
+    "coaches": ["LOCO", "SLR", "GEN", "H1", "A1", "A2", "B1", "B2", "B3", "B4", "B5", "M1", "PC", "S1", "S2", "S3", "S4", "S5", "S6", "GEN", "SLR"]
+  },
+  {
+    "train_number": "12622",
+    "train_name": "Tamil Nadu Express",
+    "source_code": "NDLS",
+    "dest_code": "MAS",
+    "stops": [
+      {"stop_order": 1, "station_code": "NDLS", "station_name": "New Delhi", "arrival_time": null, "departure_time": "21:05", "distance_km": 0},
+      {"stop_order": 2, "station_code": "AGC", "station_name": "Agra Cantt", "arrival_time": "23:25", "departure_time": "23:27", "distance_km": 195},
+      {"stop_order": 3, "station_code": "BPL", "station_name": "Bhopal Junction", "arrival_time": "06:15", "departure_time": "06:20", "distance_km": 701},
+      {"stop_order": 4, "station_code": "NGP", "station_name": "Nagpur", "arrival_time": "12:00", "departure_time": "12:05", "distance_km": 1091},
+      {"stop_order": 5, "station_code": "BZA", "station_name": "Vijayawada Junction", "arrival_time": "22:15", "departure_time": "22:25", "distance_km": 1753},
+      {"stop_order": 6, "station_code": "MAS", "station_name": "Mgr Chennai Central", "arrival_time": "06:35", "departure_time": null, "distance_km": 2182}
+    ],
+    "coaches": ["LOCO", "EOG", "H1", "A1", "A2", "A3", "B1", "B2", "B3", "B4", "B5", "B6", "M1", "PC", "S1", "S2", "S3", "S4", "S5", "EOG"]
+  },
+  {
+    "train_number": "12424",
+    "train_name": "Dibrugarh Rajdhani Express",
+    "source_code": "NDLS",
+    "dest_code": "DBRG",
+    "stops": [
+      {"stop_order": 1, "station_code": "NDLS", "station_name": "New Delhi", "arrival_time": null, "departure_time": "16:20", "distance_km": 0},
+      {"stop_order": 2, "station_code": "CNB", "station_name": "Kanpur Central", "arrival_time": "21:02", "departure_time": "21:07", "distance_km": 440},
+      {"stop_order": 3, "station_code": "PPTA", "station_name": "Patliputra", "arrival_time": "03:35", "departure_time": "03:45", "distance_km": 994},
+      {"stop_order": 4, "station_code": "NJP", "station_name": "New Jalpaiguri", "arrival_time": "11:25", "departure_time": "11:35", "distance_km": 1468},
+      {"stop_order": 5, "station_code": "GHY", "station_name": "Guwahati", "arrival_time": "18:55", "departure_time": "19:15", "distance_km": 1894},
+      {"stop_order": 6, "station_code": "DBRG", "station_name": "Dibrugarh", "arrival_time": "05:30", "departure_time": null, "distance_km": 2436}
+    ],
+    "coaches": ["LOCO", "EOG", "H1", "A1", "A2", "A3", "A4", "PC", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "EOG"]
+  },
+  {
+    "train_number": "12050",
+    "train_name": "Gatimaan Express",
+    "source_code": "NZM",
+    "dest_code": "VGLJ",
+    "stops": [
+      {"stop_order": 1, "station_code": "NZM", "station_name": "Hazrat Nizamuddin", "arrival_time": null, "departure_time": "08:10", "distance_km": 0},
+      {"stop_order": 2, "station_code": "AGC", "station_name": "Agra Cantt", "arrival_time": "09:50", "departure_time": "09:55", "distance_km": 188},
+      {"stop_order": 3, "station_code": "GWL", "station_name": "Gwalior Junction", "arrival_time": "11:07", "departure_time": "11:10", "distance_km": 306},
+      {"stop_order": 4, "station_code": "VGLJ", "station_name": "Virangana Lakshmibai Jn", "arrival_time": "12:35", "departure_time": null, "distance_km": 403}
+    ],
+    "coaches": ["LOCO", "EOG", "E1", "E2", "C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "EOG"]
+  },
+  {
+    "train_number": "12951",
+    "train_name": "Mumbai Rajdhani (Return)",
+    "source_code": "MMCT",
+    "dest_code": "NDLS",
+    "stops": [
+      {"stop_order": 1, "station_code": "MMCT", "station_name": "Mumbai Central", "arrival_time": null, "departure_time": "17:00", "distance_km": 0},
+      {"stop_order": 2, "station_code": "BVI", "station_name": "Borivali", "arrival_time": "17:22", "departure_time": "17:24", "distance_km": 30},
+      {"stop_order": 3, "station_code": "ST", "station_name": "Surat", "arrival_time": "19:43", "departure_time": "19:48", "distance_km": 263},
+      {"stop_order": 4, "station_code": "BRC", "station_name": "Vadodara Junction", "arrival_time": "21:06", "departure_time": "21:16", "distance_km": 392},
+      {"stop_order": 5, "station_code": "RTM", "station_name": "Ratlam Junction", "arrival_time": "00:25", "departure_time": "00:28", "distance_km": 653},
+      {"stop_order": 6, "station_code": "KOTA", "station_name": "Kota Junction", "arrival_time": "03:15", "departure_time": "03:25", "distance_km": 919},
+      {"stop_order": 7, "station_code": "NDLS", "station_name": "New Delhi", "arrival_time": "08:32", "departure_time": null, "distance_km": 1384}
+    ],
+    "coaches": ["LOCO", "EOG", "H1", "A1", "A2", "A3", "A4", "A5", "PC", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "B9", "B10", "EOG"]
+  },
+  {
+    "train_number": "12432",
+    "train_name": "Trivandrum Rajdhani Express",
+    "source_code": "NZM",
+    "dest_code": "TVC",
+    "stops": [
+      {"stop_order": 1, "station_code": "NZM", "station_name": "Hazrat Nizamuddin", "arrival_time": null, "departure_time": "06:16", "distance_km": 0},
+      {"stop_order": 2, "station_code": "KOTA", "station_name": "Kota Junction", "arrival_time": "10:55", "departure_time": "11:05", "distance_km": 458},
+      {"stop_order": 3, "station_code": "BRC", "station_name": "Vadodara Junction", "arrival_time": "17:10", "departure_time": "17:20", "distance_km": 985},
+      {"stop_order": 4, "station_code": "PNVL", "station_name": "Panvel", "arrival_time": "23:25", "departure_time": "23:30", "distance_km": 1411},
+      {"stop_order": 5, "station_code": "MAO", "station_name": "Madgaon Junction", "arrival_time": "06:50", "departure_time": "07:00", "distance_km": 2036},
+      {"stop_order": 6, "station_code": "ERS", "station_name": "Ernakulam Junction", "arrival_time": "18:55", "departure_time": "19:00", "distance_km": 2929},
+      {"stop_order": 7, "station_code": "TVC", "station_name": "Thiruvananthapuram Cntl", "arrival_time": "23:25", "departure_time": null, "distance_km": 3149}
+    ],
+    "coaches": ["LOCO", "EOG", "H1", "A1", "A2", "A3", "PC", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "EOG"]
+  }
+]
