@@ -283,7 +283,6 @@ export const useTrainStore = create<TrainStoreState>()((set, get) => ({
       recommendations: [],
       recommendedSeats: [],
       hoveredSeat: null,
-      inspectedSeat: null,
     });
     await Promise.all([get().refreshTrainDetail(), get().refreshCoachLayout()]);
   },
@@ -344,11 +343,17 @@ export const useTrainStore = create<TrainStoreState>()((set, get) => ({
             ? layout.seats.some((s) => s.side === 'SIDE')
             : layout.seats.some((s) => s.side === 'MAIN' && s.tier === currentTier)));
 
+      const currentInspected = get().inspectedSeat;
+      const syncedInspected = currentInspected
+        ? (layout.seats.find((s) => s.seat_number === currentInspected.seat_number) ?? null)
+        : null;
+
       set({
         coachLayout: layout,
         selectedSeats: selected,
         holdExpiresAt: firstSelected?.hold_expires_at ?? null,
         tierFilter: tierAvailable ? currentTier : 'ALL',
+        inspectedSeat: syncedInspected,
         isLoadingLayout: false,
       });
     } catch (err) {

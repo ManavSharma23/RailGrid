@@ -66,9 +66,18 @@ export interface SeatTemplate {
   daytime_note: string;
 }
 
+export interface OccupiedSegment {
+  from_seq: number;
+  to_seq: number;
+  from_code: string;
+  to_code: string;
+  kind: 'BOOKED' | 'HELD' | 'YOUR_HOLD';
+}
+
 export interface SeatItem extends SeatTemplate {
   status: SeatStatus;
   hold_expires_at: string | null;
+  occupied_segments: OccupiedSegment[];
 }
 
 export interface CoachLayout {

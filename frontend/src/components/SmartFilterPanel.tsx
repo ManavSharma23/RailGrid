@@ -30,8 +30,8 @@ export function SmartFilterPanel() {
   const setRecommendedSeats = useTrainStore((s) => s.setRecommendedSeats);
   const holdCluster = useTrainStore((s) => s.holdCluster);
 
-  const [passengerCount, setPassengerCount] = useState(4);
-  const [seniorCount, setSeniorCount] = useState(2);
+  const [passengerInput, setPassengerInput] = useState('4');
+  const [seniorInput, setSeniorInput] = useState('2');
   const [preferSameBay, setPreferSameBay] = useState(true);
   const [awayFromWashroom, setAwayFromWashroom] = useState(true);
   const [preferSideBerths, setPreferSideBerths] = useState(false);
@@ -39,11 +39,26 @@ export function SmartFilterPanel() {
   const isChairCar = coachLayout?.coach_type === 'CC';
   const unitLabel = isChairCar ? 'Row' : 'Bay';
 
+  const getClampedCounts = () => {
+    const parsedPassengers = Number.parseInt(passengerInput, 10);
+    const pax = Number.isNaN(parsedPassengers)
+      ? 1
+      : Math.max(1, Math.min(6, parsedPassengers));
+    const parsedSeniors = Number.parseInt(seniorInput, 10);
+    const seniors = Number.isNaN(parsedSeniors)
+      ? 0
+      : Math.max(0, Math.min(pax, parsedSeniors));
+    return { pax, seniors };
+  };
+
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
+    const { pax, seniors } = getClampedCounts();
+    setPassengerInput(String(pax));
+    setSeniorInput(String(seniors));
     void runRecommender({
-      passenger_count: passengerCount,
-      senior_count: isChairCar ? 0 : Math.min(seniorCount, passengerCount),
+      passenger_count: pax,
+      senior_count: isChairCar ? 0 : seniors,
       prefer_same_bay: preferSameBay,
       away_from_washroom: awayFromWashroom,
       prefer_side_berths: isChairCar ? false : preferSideBerths,
@@ -75,14 +90,26 @@ export function SmartFilterPanel() {
             </label>
             <input
               id="rec-passengers"
-              type="number"
-              min={1}
-              max={6}
-              value={passengerCount}
+              type="text"
+              inputMode="numeric"
+              value={passengerInput}
               onChange={(e) => {
-                const next = Math.max(1, Math.min(6, Number(e.target.value) || 1));
-                setPassengerCount(next);
-                if (seniorCount > next) setSeniorCount(next);
+                const digitsOnly = e.target.value.replace(/\D/g, '').slice(-1);
+                if (!digitsOnly) {
+                  setPassengerInput('');
+                  return;
+                }
+                const bounded = Math.max(1, Math.min(6, Number(digitsOnly)));
+                setPassengerInput(String(bounded));
+                const parsedSen = Number.parseInt(seniorInput, 10);
+                if (!Number.isNaN(parsedSen) && parsedSen > bounded) {
+                  setSeniorInput(String(bounded));
+                }
+              }}
+              onBlur={() => {
+                const { pax, seniors } = getClampedCounts();
+                setPassengerInput(String(pax));
+                setSeniorInput(String(seniors));
               }}
               className="tabular-mono w-full rounded-md border border-[#E2DDD3] bg-[#F7F5F0] px-2.5 py-1.5 text-xs font-semibold focus:border-[#1E3A5F] focus:bg-white focus:outline-none"
             />
@@ -95,13 +122,23 @@ export function SmartFilterPanel() {
               </label>
               <input
                 id="rec-seniors"
-                type="number"
-                min={0}
-                max={passengerCount}
-                value={seniorCount}
-                onChange={(e) =>
-                  setSeniorCount(Math.max(0, Math.min(passengerCount, Number(e.target.value) || 0)))
-                }
+                type="text"
+                inputMode="numeric"
+                value={seniorInput}
+                onChange={(e) => {
+                  const digitsOnly = e.target.value.replace(/\D/g, '').slice(-1);
+                  if (!digitsOnly) {
+                    setSeniorInput('');
+                    return;
+                  }
+                  const pax = getClampedCounts().pax;
+                  const bounded = Math.max(0, Math.min(pax, Number(digitsOnly)));
+                  setSeniorInput(String(bounded));
+                }}
+                onBlur={() => {
+                  const { seniors } = getClampedCounts();
+                  setSeniorInput(String(seniors));
+                }}
                 className="tabular-mono w-full rounded-md border border-[#E2DDD3] bg-[#F7F5F0] px-2.5 py-1.5 text-xs font-semibold focus:border-[#1E3A5F] focus:bg-white focus:outline-none"
               />
             </div>
