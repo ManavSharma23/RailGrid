@@ -1,12 +1,14 @@
-"""Isolated SQLite test database and FastAPI TestClient fixtures."""
+"""Isolated test database (MySQL 8.0 when configured, cleanly reset per test) and FastAPI TestClient fixtures."""
 
+import os
 from pathlib import Path
 import sys
 from typing import Generator
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, delete
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session, sessionmaker
 
 # Ensure backend/ is importable as root for `app.*`
@@ -14,40 +16,71 @@ BACKEND_ROOT = Path(__file__).resolve().parent.parent
 if str(BACKEND_ROOT) not in sys.path:
     sys.path.insert(0, str(BACKEND_ROOT))
 
+from app.config import get_settings  # noqa: E402
 from app.database import Base, get_db  # noqa: E402
 from app.main import app  # noqa: E402
+from app.models import Booking, SeatLock, User  # noqa: E402
 import app.services.booking_service as booking_service_mod  # noqa: E402
 from app.services.auth_service import ensure_demo_user  # noqa: E402
 from app.services.rail_api import seed_all_trains  # noqa: E402
 
 
-@pytest.fixture()
-def test_session_factory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    db_path = tmp_path / "test_railview.db"
-    engine = create_engine(
-        f"sqlite:///{db_path}",
-        connect_args={"check_same_thread": False, "timeout": 30},
-    )
+def _resolve_test_database_url(tmp_path: Path) -> str:
+    explicit = os.environ.get("TEST_DATABASE_URL", "").strip()
+    if explicit:
+        return explicit
 
-    @event.listens_for(engine, "connect")
-    def _set_sqlite_pragmas(dbapi_conn, _rec):
-        cur = dbapi_conn.cursor()
-        cur.execute("PRAGMA foreign_keys=ON;")
-        cur.execute("PRAGMA journal_mode=WAL;")
-        cur.execute("PRAGMA busy_timeout=30000;")
-        cur.close()
+    settings = get_settings()
+    if settings.DATABASE_URL.startswith("mysql"):
+        parsed = make_url(settings.DATABASE_URL)
+        db_name = parsed.database or "railview"
+        test_db = db_name if db_name.endswith("_test") else f"{db_name}_test"
+        return parsed.set(database=test_db).render_as_string(hide_password=False)
+
+    return f"sqlite:///{tmp_path / 'test_railview.db'}"
+
+
+@pytest.fixture(scope="session")
+def test_engine(tmp_path_factory: pytest.TempPathFactory):
+    tmp_dir = tmp_path_factory.mktemp("railview_tests")
+    db_url = _resolve_test_database_url(tmp_dir)
+    if db_url.startswith("sqlite"):
+        engine = create_engine(
+            db_url,
+            connect_args={"check_same_thread": False, "timeout": 30},
+        )
+    else:
+        engine = create_engine(
+            db_url,
+            pool_pre_ping=True,
+            pool_size=25,
+            max_overflow=15,
+        )
 
     Base.metadata.create_all(bind=engine)
     TestingSessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
-
     with TestingSessionLocal() as db:
         seed_all_trains(db)
         ensure_demo_user(db)
 
-    monkeypatch.setattr(booking_service_mod, "SessionLocal", TestingSessionLocal)
-
-    yield TestingSessionLocal
+    yield engine
     engine.dispose()
+
+
+@pytest.fixture()
+def test_session_factory(test_engine, monkeypatch: pytest.MonkeyPatch):
+    TestingSessionLocal = sessionmaker(
+        bind=test_engine, autoflush=False, expire_on_commit=False
+    )
+    with TestingSessionLocal() as db:
+        db.execute(delete(SeatLock))
+        db.execute(delete(Booking))
+        db.execute(delete(User).where(User.email != "demo@railview.in"))
+        db.commit()
+        ensure_demo_user(db)
+
+    monkeypatch.setattr(booking_service_mod, "SessionLocal", TestingSessionLocal)
+    return TestingSessionLocal
 
 
 @pytest.fixture()

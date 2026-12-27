@@ -12,7 +12,7 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 def _default_database_url() -> str:
     if os.environ.get("VERCEL"):
         return "sqlite:////tmp/railview.db"
-    return f"sqlite:///{BACKEND_DIR / 'railview.db'}"
+    return "mysql+pymysql://root@127.0.0.1:3306/railview"
 
 
 class Settings(BaseSettings):
@@ -45,6 +45,8 @@ class Settings(BaseSettings):
             return value.replace("postgres://", "postgresql+psycopg://", 1)
         if value.startswith("postgresql://"):
             return value.replace("postgresql://", "postgresql+psycopg://", 1)
+        if value.startswith("mysql://"):
+            return value.replace("mysql://", "mysql+pymysql://", 1)
         return value
 
     @property

@@ -88,10 +88,20 @@ def recommend_group_seats(db: Session, req: RecommendRequest) -> RecommendRespon
     for bay, seats in by_bay.items():
         if len(seats) >= req.passenger_count:
             chosen = _pick_seats_from_pool(
-                seats, req.passenger_count, req.senior_count, req.prefer_side_berths
+                seats,
+                req.passenger_count,
+                0 if coach.coach_type == "CC" else req.senior_count,
+                False if coach.coach_type == "CC" else req.prefer_side_berths,
             )
             _score_and_add_candidate(
-                candidates, seen_seat_sets, [bay], chosen, req, is_single_bay=True, is_adjacent=False
+                candidates,
+                seen_seat_sets,
+                [bay],
+                chosen,
+                req,
+                is_single_bay=True,
+                is_adjacent=False,
+                coach_type=coach.coach_type,
             )
 
     # 2. Adjacent bay pairs (bay i, bay i+1)
@@ -99,7 +109,10 @@ def recommend_group_seats(db: Session, req: RecommendRequest) -> RecommendRespon
         pair_seats = by_bay.get(bay, []) + by_bay.get(bay + 1, [])
         if len(pair_seats) >= req.passenger_count and by_bay.get(bay) and by_bay.get(bay + 1):
             chosen = _pick_seats_from_pool(
-                pair_seats, req.passenger_count, req.senior_count, req.prefer_side_berths
+                pair_seats,
+                req.passenger_count,
+                0 if coach.coach_type == "CC" else req.senior_count,
+                False if coach.coach_type == "CC" else req.prefer_side_berths,
             )
             bays_used = sorted({s.bay for s in chosen})
             _score_and_add_candidate(
@@ -110,6 +123,7 @@ def recommend_group_seats(db: Session, req: RecommendRequest) -> RecommendRespon
                 req,
                 is_single_bay=(len(bays_used) == 1),
                 is_adjacent=(len(bays_used) == 2),
+                coach_type=coach.coach_type,
             )
 
     # 3. Fallback global clusters if coach is heavily booked
@@ -118,7 +132,10 @@ def recommend_group_seats(db: Session, req: RecommendRequest) -> RecommendRespon
             # Also try top non-adjacent bay pairs / global best
             pass
         chosen = _pick_seats_from_pool(
-            available, req.passenger_count, req.senior_count, req.prefer_side_berths
+            available,
+            req.passenger_count,
+            0 if coach.coach_type == "CC" else req.senior_count,
+            False if coach.coach_type == "CC" else req.prefer_side_berths,
         )
         bays_used = sorted({s.bay for s in chosen})
         _score_and_add_candidate(
@@ -129,6 +146,7 @@ def recommend_group_seats(db: Session, req: RecommendRequest) -> RecommendRespon
             req,
             is_single_bay=(len(bays_used) == 1),
             is_adjacent=(len(bays_used) == 2 and bays_used[1] - bays_used[0] == 1),
+            coach_type=coach.coach_type,
         )
         # Try any 2-bay combinations with enough seats
         bay_keys = sorted(by_bay.keys())
@@ -138,7 +156,10 @@ def recommend_group_seats(db: Session, req: RecommendRequest) -> RecommendRespon
             pair = by_bay[b1] + by_bay[b2]
             if len(pair) >= req.passenger_count:
                 chosen_pair = _pick_seats_from_pool(
-                    pair, req.passenger_count, req.senior_count, req.prefer_side_berths
+                    pair,
+                    req.passenger_count,
+                    0 if coach.coach_type == "CC" else req.senior_count,
+                    False if coach.coach_type == "CC" else req.prefer_side_berths,
                 )
                 bays_used = sorted({s.bay for s in chosen_pair})
                 _score_and_add_candidate(
@@ -149,6 +170,7 @@ def recommend_group_seats(db: Session, req: RecommendRequest) -> RecommendRespon
                     req,
                     is_single_bay=(len(bays_used) == 1),
                     is_adjacent=(len(bays_used) == 2 and bays_used[1] - bays_used[0] == 1),
+                    coach_type=coach.coach_type,
                 )
 
     candidates.sort(key=lambda item: (-item[0], len(item[1]), item[2][0].seat_number))
@@ -176,47 +198,60 @@ def _score_and_add_candidate(
     req: RecommendRequest,
     is_single_bay: bool,
     is_adjacent: bool,
+    coach_type: str = "3A",
 ) -> None:
     seat_tuple = tuple(s.seat_number for s in chosen)
     if seat_tuple in seen_seat_sets:
         return
     seen_seat_sets.add(seat_tuple)
 
+    unit_singular = "Row" if coach_type == "CC" else "Bay"
+    unit_plural = "Rows" if coach_type == "CC" else "Bays"
+
     score = 0
     reasons: list[str] = []
 
     if is_single_bay:
         score += 50 if req.prefer_same_bay else 30
-        reasons.append(f"All together in Bay {bays[0]}")
+        reasons.append(f"All together in {unit_singular} {bays[0]}")
     elif is_adjacent:
         score += 20
-        reasons.append(f"Adjacent Bays {bays[0]} & {bays[1]}")
+        reasons.append(f"Adjacent {unit_plural} {bays[0]} & {bays[1]}")
     else:
-        reasons.append(f"Across Bays {', '.join(str(b) for b in bays)}")
+        reasons.append(f"Across {unit_plural} {', '.join(str(b) for b in bays)}")
 
-    lower_count = sum(1 for s in chosen if _is_lower_berth(s))
-    if req.senior_count > 0:
-        satisfied = min(lower_count, req.senior_count)
-        missing = req.senior_count - satisfied
-        score += satisfied * 30 - missing * 40
-        if missing == 0:
-            reasons.append(f"{satisfied} Lower Berth(s) for senior(s)")
-        else:
-            reasons.append(f"Only {satisfied}/{req.senior_count} Lower Berth(s) available")
-    elif lower_count > 0:
-        score += lower_count * 5
-        reasons.append(f"Includes {lower_count} Lower Berth(s)")
+    if coach_type != "CC":
+        lower_count = sum(1 for s in chosen if _is_lower_berth(s))
+        if req.senior_count > 0:
+            satisfied = min(lower_count, req.senior_count)
+            missing = req.senior_count - satisfied
+            score += satisfied * 30 - missing * 40
+            if missing == 0:
+                reasons.append(f"{satisfied} Lower Berth(s) for senior(s)")
+            else:
+                reasons.append(f"Only {satisfied}/{req.senior_count} Lower Berth(s) available")
+        elif lower_count > 0:
+            score += lower_count * 5
+            reasons.append(f"Includes {lower_count} Lower Berth(s)")
 
     any_near_washroom = any(s.near_washroom for s in chosen)
     if req.away_from_washroom:
         if not any_near_washroom:
             score += 20
-            reasons.append("Quiet middle bay (away from washroom)")
+            reasons.append(
+                "Quiet mid-coach row (away from doorway)"
+                if coach_type == "CC"
+                else "Quiet middle bay (away from washroom)"
+            )
         else:
             score -= 25
-            reasons.append("Near door/washroom end bay")
+            reasons.append(
+                "Near doorway / vestibule row"
+                if coach_type == "CC"
+                else "Near door/washroom end bay"
+            )
 
-    if req.prefer_side_berths:
+    if coach_type != "CC" and req.prefer_side_berths:
         side_count = sum(1 for s in chosen if s.side == "SIDE")
         if side_count > 0:
             score += side_count * 15
