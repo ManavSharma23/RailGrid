@@ -576,14 +576,15 @@ def cancel_booking(db: Session, pnr: str, current_user: User) -> BookingReceiptO
 def simulate_race(
     req: SimulateRaceRequest,
     current_user_id: int,
-    session_factory: Callable[[], Session] = SessionLocal,
+    session_factory: Optional[Callable[[], Session]] = None,
 ) -> SimulateRaceResponse:
     """
     Spawn N synchronized threads hitting confirm_booking() on the exact same seat
     and segment via a threading.Barrier to prove zero double-bookings under load.
     """
+    factory = session_factory or SessionLocal
     # Pre-flight validation using one short-lived session
-    with session_factory() as db:
+    with factory() as db:
         _, coach, _ = _resolve_train_and_coach(
             db, req.train_number, req.coach_code, req.from_stop_order, req.to_stop_order
         )
@@ -609,7 +610,7 @@ def simulate_race(
                 }
             ],
         )
-        with session_factory() as thread_db:
+        with factory() as thread_db:
             user = thread_db.get(User, current_user_id)
             if user is None:
                 with results_lock:
