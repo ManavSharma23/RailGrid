@@ -16,8 +16,9 @@ BACKEND_ROOT = Path(__file__).resolve().parent.parent
 if str(BACKEND_ROOT) not in sys.path:
     sys.path.insert(0, str(BACKEND_ROOT))
 
-from app.config import get_settings  # noqa: E402
+from app.config import Settings, get_settings  # noqa: E402
 from app.database import Base, get_db  # noqa: E402
+import app.main as main_mod  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import Booking, SeatLock, User  # noqa: E402
 import app.services.booking_service as booking_service_mod  # noqa: E402
@@ -28,7 +29,7 @@ from app.services.rail_api import seed_all_trains  # noqa: E402
 def _resolve_test_database_url(tmp_path: Path) -> str:
     explicit = os.environ.get("TEST_DATABASE_URL", "").strip()
     if explicit:
-        return explicit
+        return Settings.normalize_database_url(explicit)
 
     settings = get_settings()
     if settings.DATABASE_URL.startswith("mysql"):
@@ -80,6 +81,10 @@ def test_session_factory(test_engine, monkeypatch: pytest.MonkeyPatch):
         ensure_demo_user(db)
 
     monkeypatch.setattr(booking_service_mod, "SessionLocal", TestingSessionLocal)
+    monkeypatch.setattr(main_mod, "engine", test_engine)
+    monkeypatch.setattr(main_mod, "SessionLocal", TestingSessionLocal)
+    monkeypatch.setattr(main_mod, "seed_all_trains", lambda _db: 0)
+    monkeypatch.setattr(main_mod, "seed_demo_partial_bookings", lambda _db: 0)
     return TestingSessionLocal
 
 
