@@ -11,6 +11,14 @@ import type {
   User,
 } from '../types/train';
 
+function isTierValidForCoachType(tier: TierFilter, coachType?: string): boolean {
+  if (tier === 'ALL') return true;
+  if (!coachType || coachType === 'CC') return false;
+  if (tier === 'MIDDLE') return coachType === '3A' || coachType === 'SL';
+  if (tier === 'SIDE') return coachType !== '1A';
+  return true;
+}
+
 function getTodayIso(): string {
   const now = new Date();
   const offset = now.getTimezoneOffset();
@@ -200,6 +208,8 @@ export const useTrainStore = create<TrainStoreState>()((set, get) => ({
       myBookings: [],
       selectedSeats: [],
       holdExpiresAt: null,
+      hoveredSeat: null,
+      inspectedSeat: null,
       isBookingsDrawerOpen: false,
     });
     void get().refreshCoachLayout();
@@ -222,6 +232,10 @@ export const useTrainStore = create<TrainStoreState>()((set, get) => ({
         detail.coaches.find((c) => c.coach_code === 'B1' && c.is_bookable) ??
         detail.coaches.find((c) => c.is_bookable);
 
+      const nextCoachType = preferredCoach?.coach_type;
+      const currentTier = get().tierFilter;
+      const resetTier = !isTierValidForCoachType(currentTier, nextCoachType);
+
       set({
         selectedTrain: detail,
         fromStop: firstStop,
@@ -229,7 +243,9 @@ export const useTrainStore = create<TrainStoreState>()((set, get) => ({
         activeCoachCode: preferredCoach?.coach_code ?? null,
         selectedSeats: [],
         holdExpiresAt: null,
+        hoveredSeat: null,
         inspectedSeat: null,
+        tierFilter: resetTier ? 'ALL' : currentTier,
         isLoadingTrain: false,
       });
 
@@ -266,16 +282,25 @@ export const useTrainStore = create<TrainStoreState>()((set, get) => ({
       toStop: nextTo,
       recommendations: [],
       recommendedSeats: [],
+      hoveredSeat: null,
+      inspectedSeat: null,
     });
     await Promise.all([get().refreshTrainDetail(), get().refreshCoachLayout()]);
   },
 
   selectCoach: async (coachCode) => {
+    const targetCoach = get().selectedTrain?.coaches.find((c) => c.coach_code === coachCode);
+    const currentTier = get().tierFilter;
+    const resetTier =
+      targetCoach !== undefined && !isTierValidForCoachType(currentTier, targetCoach.coach_type);
+
     set({
       activeCoachCode: coachCode,
       recommendations: [],
       recommendedSeats: [],
+      hoveredSeat: null,
       inspectedSeat: null,
+      tierFilter: resetTier ? 'ALL' : currentTier,
     });
     await get().refreshCoachLayout();
   },
@@ -311,10 +336,19 @@ export const useTrainStore = create<TrainStoreState>()((set, get) => ({
         .filter((s) => s.status === 'SELECTED')
         .map((s) => s.seat_number);
       const firstSelected = layout.seats.find((s) => s.status === 'SELECTED');
+      const currentTier = get().tierFilter;
+      const tierAvailable =
+        currentTier === 'ALL' ||
+        (layout.coach_type !== 'CC' &&
+          (currentTier === 'SIDE'
+            ? layout.seats.some((s) => s.side === 'SIDE')
+            : layout.seats.some((s) => s.side === 'MAIN' && s.tier === currentTier)));
+
       set({
         coachLayout: layout,
         selectedSeats: selected,
         holdExpiresAt: firstSelected?.hold_expires_at ?? null,
+        tierFilter: tierAvailable ? currentTier : 'ALL',
         isLoadingLayout: false,
       });
     } catch (err) {

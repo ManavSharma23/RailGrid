@@ -50,7 +50,7 @@ export interface TrainDetail {
 
 export type SeatStatus = 'AVAILABLE' | 'SELECTED' | 'HELD' | 'BOOKED';
 export type SeatTier = 'LOWER' | 'MIDDLE' | 'UPPER';
-export type TierFilter = 'ALL' | SeatTier;
+export type TierFilter = 'ALL' | SeatTier | 'SIDE';
 
 export interface SeatTemplate {
   seat_number: number;

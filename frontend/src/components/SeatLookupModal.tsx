@@ -143,11 +143,11 @@ export function SeatLookupModal() {
                   Seat {result.seat_number}
                 </span>
                 <span className="ml-2 rounded border border-[#E2DDD3] bg-white px-2 py-0.5 text-xs font-semibold text-[#18181B]">
-                  {result.berth_type} · {result.tier}
+                  {coachType === 'CC' ? `${result.berth_type} · Chair Car` : `${result.berth_type} · ${result.tier}`}
                 </span>
               </div>
               <span className="tabular-mono text-xs font-semibold text-[#57534E]">
-                Bay {result.bay} ({result.side})
+                {coachType === 'CC' ? `Row ${result.bay}` : `Bay ${result.bay}`} ({result.side})
               </span>
             </div>
 

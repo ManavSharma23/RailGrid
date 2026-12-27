@@ -2,6 +2,25 @@ import { Check, Sparkles, Users } from 'lucide-react';
 import { FormEvent, useState } from 'react';
 import { useTrainStore } from '../store/useTrainStore';
 
+function getRankBadge(rank: number): { label: string; classes: string } {
+  if (rank === 1) {
+    return {
+      label: 'Best match',
+      classes: 'border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46]',
+    };
+  }
+  if (rank === 2) {
+    return {
+      label: 'Strong match',
+      classes: 'border-[#E2DDD3] bg-[#F7F5F0] text-[#1E3A5F]',
+    };
+  }
+  return {
+    label: 'Alternative',
+    classes: 'border-[#E2DDD3] bg-[#F7F5F0] text-[#57534E]',
+  };
+}
+
 export function SmartFilterPanel() {
   const coachLayout = useTrainStore((s) => s.coachLayout);
   const recommendations = useTrainStore((s) => s.recommendations);
@@ -17,14 +36,17 @@ export function SmartFilterPanel() {
   const [awayFromWashroom, setAwayFromWashroom] = useState(true);
   const [preferSideBerths, setPreferSideBerths] = useState(false);
 
+  const isChairCar = coachLayout?.coach_type === 'CC';
+  const unitLabel = isChairCar ? 'Row' : 'Bay';
+
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     void runRecommender({
       passenger_count: passengerCount,
-      senior_count: Math.min(seniorCount, passengerCount),
+      senior_count: isChairCar ? 0 : Math.min(seniorCount, passengerCount),
       prefer_same_bay: preferSameBay,
       away_from_washroom: awayFromWashroom,
-      prefer_side_berths: preferSideBerths,
+      prefer_side_berths: isChairCar ? false : preferSideBerths,
     });
   };
 
@@ -46,7 +68,7 @@ export function SmartFilterPanel() {
       </div>
 
       <form onSubmit={handleSubmit} className="mt-3 space-y-3">
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className={isChairCar ? 'grid grid-cols-1 gap-2.5' : 'grid grid-cols-2 gap-2.5'}>
           <div>
             <label htmlFor="rec-passengers" className="mb-1 block text-xs font-semibold text-[#18181B]">
               Passengers (1–6)
@@ -66,22 +88,24 @@ export function SmartFilterPanel() {
             />
           </div>
 
-          <div>
-            <label htmlFor="rec-seniors" className="mb-1 block text-xs font-semibold text-[#18181B]">
-              Seniors (Lower Berth)
-            </label>
-            <input
-              id="rec-seniors"
-              type="number"
-              min={0}
-              max={passengerCount}
-              value={seniorCount}
-              onChange={(e) =>
-                setSeniorCount(Math.max(0, Math.min(passengerCount, Number(e.target.value) || 0)))
-              }
-              className="tabular-mono w-full rounded-md border border-[#E2DDD3] bg-[#F7F5F0] px-2.5 py-1.5 text-xs font-semibold focus:border-[#1E3A5F] focus:bg-white focus:outline-none"
-            />
-          </div>
+          {!isChairCar && (
+            <div>
+              <label htmlFor="rec-seniors" className="mb-1 block text-xs font-semibold text-[#18181B]">
+                Seniors (Lower Berth)
+              </label>
+              <input
+                id="rec-seniors"
+                type="number"
+                min={0}
+                max={passengerCount}
+                value={seniorCount}
+                onChange={(e) =>
+                  setSeniorCount(Math.max(0, Math.min(passengerCount, Number(e.target.value) || 0)))
+                }
+                className="tabular-mono w-full rounded-md border border-[#E2DDD3] bg-[#F7F5F0] px-2.5 py-1.5 text-xs font-semibold focus:border-[#1E3A5F] focus:bg-white focus:outline-none"
+              />
+            </div>
+          )}
         </div>
 
         <div className="space-y-1.5 text-xs text-[#18181B]">
@@ -92,7 +116,7 @@ export function SmartFilterPanel() {
               onChange={(e) => setPreferSameBay(e.target.checked)}
               className="h-3.5 w-3.5 rounded border-[#E2DDD3] accent-[#1E3A5F]"
             />
-            Keep group in the same bay
+            {isChairCar ? 'Keep group in the same row' : 'Keep group in the same bay'}
           </label>
           <label className="flex items-center gap-2">
             <input
@@ -101,17 +125,19 @@ export function SmartFilterPanel() {
               onChange={(e) => setAwayFromWashroom(e.target.checked)}
               className="h-3.5 w-3.5 rounded border-[#E2DDD3] accent-[#1E3A5F]"
             />
-            Avoid washroom / door bays
+            {isChairCar ? 'Avoid doorway / washroom rows' : 'Avoid washroom / door bays'}
           </label>
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={preferSideBerths}
-              onChange={(e) => setPreferSideBerths(e.target.checked)}
-              className="h-3.5 w-3.5 rounded border-[#E2DDD3] accent-[#1E3A5F]"
-            />
-            Prefer Side Lower / Side Upper berths
-          </label>
+          {!isChairCar && (
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={preferSideBerths}
+                onChange={(e) => setPreferSideBerths(e.target.checked)}
+                className="h-3.5 w-3.5 rounded border-[#E2DDD3] accent-[#1E3A5F]"
+              />
+              Prefer Side Lower / Side Upper berths
+            </label>
+          )}
         </div>
 
         <button
@@ -120,7 +146,7 @@ export function SmartFilterPanel() {
           className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-[#1E3A5F] bg-[#F7F5F0] px-3 py-2 text-xs font-semibold text-[#1E3A5F] transition-colors hover:bg-[#1E3A5F] hover:text-white disabled:opacity-50"
         >
           <Sparkles className="h-3.5 w-3.5" strokeWidth={1.5} />
-          {isRecommending ? 'Scoring Bays...' : 'Find Best Seat Cluster'}
+          {isRecommending ? 'Scoring Layout...' : 'Find Best Seat Cluster'}
         </button>
       </form>
 
@@ -129,6 +155,7 @@ export function SmartFilterPanel() {
           {recommendations.map((cluster) => {
             const isHighlighted =
               recommendedSeats.join(',') === cluster.seat_numbers.join(',');
+            const badge = getRankBadge(cluster.rank);
             return (
               <div
                 key={cluster.rank}
@@ -139,12 +166,14 @@ export function SmartFilterPanel() {
                     : 'border-[#E2DDD3] bg-white hover:border-[#1E3A5F]/40'
                 }`}
               >
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span className="tabular-mono text-xs font-bold text-[#18181B]">
-                    Option #{cluster.rank} · Bay {cluster.bays.join(' & ')}
+                    Option #{cluster.rank} · {unitLabel} {cluster.bays.join(' & ')}
                   </span>
-                  <span className="tabular-mono rounded bg-[#1E3A5F]/10 px-1.5 py-0.5 text-[10px] font-bold text-[#1E3A5F]">
-                    Score {cluster.score}
+                  <span
+                    className={`rounded border px-2 py-0.5 text-[10px] font-bold ${badge.classes}`}
+                  >
+                    {badge.label}
                   </span>
                 </div>
 

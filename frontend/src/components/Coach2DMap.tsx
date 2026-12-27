@@ -8,7 +8,14 @@ const TIER_FILTERS: { id: TierFilter; label: string }[] = [
   { id: 'LOWER', label: 'Lower' },
   { id: 'MIDDLE', label: 'Middle' },
   { id: 'UPPER', label: 'Upper' },
+  { id: 'SIDE', label: 'Side' },
 ];
+
+function getTierCount(seats: SeatItem[], tier: TierFilter): number {
+  if (tier === 'ALL') return seats.length;
+  if (tier === 'SIDE') return seats.filter((s) => s.side === 'SIDE').length;
+  return seats.filter((s) => s.side === 'MAIN' && s.tier === tier).length;
+}
 
 export function Coach2DMap() {
   const coachLayout = useTrainStore((s) => s.coachLayout);
@@ -37,6 +44,10 @@ export function Coach2DMap() {
   const bays = Array.from(seatsByBay.entries()).sort((a, b) => a[0] - b[0]);
 
   const showTierFilters = coachLayout.coach_type !== 'CC';
+  const visibleTierFilters = TIER_FILTERS.map((tf) => ({
+    ...tf,
+    count: getTierCount(coachLayout.seats, tf.id),
+  })).filter((tf) => tf.id === 'ALL' || tf.count > 0);
 
   return (
     <section
@@ -66,10 +77,10 @@ export function Coach2DMap() {
           <div
             role="group"
             aria-label="Filter berths by tier"
-            className="inline-flex items-center gap-1 rounded-md border border-[#E2DDD3] bg-[#F7F5F0] p-1"
+            className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-[#E2DDD3] bg-[#F7F5F0] p-1"
           >
-            <Layers className="ml-1.5 mr-1 h-3.5 w-3.5 text-[#57534E]" strokeWidth={1.5} />
-            {TIER_FILTERS.map((tf) => {
+            <Layers className="ml-1.5 mr-0.5 h-3.5 w-3.5 text-[#57534E]" strokeWidth={1.5} />
+            {visibleTierFilters.map((tf) => {
               const active = tierFilter === tf.id;
               return (
                 <button
@@ -77,13 +88,20 @@ export function Coach2DMap() {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setTierFilter(tf.id)}
-                  className={`rounded px-2.5 py-1 text-xs font-semibold transition-colors ${
+                  className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
                     active
                       ? 'bg-[#1E3A5F] text-white'
                       : 'text-[#57534E] hover:bg-white hover:text-[#18181B]'
                   }`}
                 >
-                  {tf.label}
+                  <span>{tf.label}</span>
+                  <span
+                    className={`tabular-mono text-[11px] font-medium ${
+                      active ? 'text-white/75' : 'text-[#78716C]'
+                    }`}
+                  >
+                    {tf.count}
+                  </span>
                 </button>
               );
             })}

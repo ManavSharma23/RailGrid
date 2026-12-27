@@ -1,4 +1,4 @@
-import { PlugZap, ShieldAlert } from 'lucide-react';
+import { AppWindow, PlugZap, ShieldAlert } from 'lucide-react';
 import type { SeatItem, TierFilter } from '../types/train';
 
 interface BayCard2DProps {
@@ -27,7 +27,12 @@ function SeatTile({
   onHoverSeat: (seat: SeatItem | null) => void;
   onClickSeat: (seat: SeatItem) => void;
 }) {
-  const isDimmed = tierFilter !== 'ALL' && seat.tier !== tierFilter;
+  const matchesTier =
+    tierFilter === 'ALL' ||
+    (tierFilter === 'SIDE'
+      ? seat.side === 'SIDE'
+      : seat.side === 'MAIN' && seat.tier === tierFilter);
+  const isDimmed = !matchesTier;
 
   let colorClasses =
     'border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46] hover:border-[#065F46]/60';
@@ -62,8 +67,15 @@ function SeatTile({
         <span className="font-semibold opacity-85">{seat.berth_type}</span>
       </div>
       <div className="mt-1 flex w-full items-center justify-between text-[9px] leading-none opacity-75">
-        <span>{seat.is_window ? 'WIN' : seat.side === 'SIDE' ? 'SIDE' : ''}</span>
-        {seat.has_socket && <PlugZap className="h-2.5 w-2.5" strokeWidth={1.5} />}
+        <span>{seat.side === 'SIDE' ? 'SIDE' : ''}</span>
+        <span className="inline-flex items-center gap-1">
+          {seat.is_window && (
+            <AppWindow className="h-2.5 w-2.5" strokeWidth={1.5} aria-hidden="true" />
+          )}
+          {seat.has_socket && (
+            <PlugZap className="h-2.5 w-2.5" strokeWidth={1.5} aria-hidden="true" />
+          )}
+        </span>
       </div>
     </button>
   );
@@ -142,7 +154,8 @@ export function BayCard2D({
   // 3A / SL / 2A: Facing Main Columns + Central Aisle + Side Berths
   const mainSeats = seats.filter((s) => s.side === 'MAIN');
   const sideSeats = seats.filter((s) => s.side === 'SIDE');
-  const half = Math.ceil(mainSeats.length / 2);
+  const isHalfMain = mainSeats.length <= 2;
+  const half = isHalfMain ? mainSeats.length : Math.ceil(mainSeats.length / 2);
   const leftStack = mainSeats.slice(0, half);
   const rightStack = mainSeats.slice(half);
 
@@ -165,11 +178,11 @@ export function BayCard2D({
         )}
       </div>
 
-      {/* Main Compartment (facing stacks) | Aisle | Side Berths */}
+      {/* Main Compartment (facing stacks or single vertical column on 2A half-bay) | Aisle | Side Berths */}
       <div className="grid grid-cols-12 items-stretch gap-2">
         <div className="col-span-7 grid grid-cols-2 gap-2 border-l-2 border-[#1E3A5F]/35 pl-2">
           <div className="space-y-1.5">{leftStack.map(renderTile)}</div>
-          <div className="space-y-1.5">{rightStack.map(renderTile)}</div>
+          {rightStack.length > 0 && <div className="space-y-1.5">{rightStack.map(renderTile)}</div>}
         </div>
 
         <div className="col-span-2 flex items-center justify-center rounded bg-[#EFECE6] px-1">
