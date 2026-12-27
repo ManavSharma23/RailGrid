@@ -7,6 +7,7 @@ import bcrypt
 from fastapi import HTTPException, status
 import jwt
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
@@ -76,8 +77,15 @@ def ensure_demo_user(db: Session) -> User:
             password_hash=hash_password(DEMO_PASSWORD),
         )
         db.add(user)
-        db.commit()
-        db.refresh(user)
+        try:
+            db.commit()
+            db.refresh(user)
+        except IntegrityError:
+            db.rollback()
+            existing = db.scalar(select(User).where(User.email == DEMO_EMAIL))
+            if existing is None:
+                raise
+            return existing
     return user
 
 
@@ -91,8 +99,15 @@ def ensure_system_seed_user(db: Session) -> User:
             password_hash=hash_password("railview-system-seed-no-login"),
         )
         db.add(user)
-        db.commit()
-        db.refresh(user)
+        try:
+            db.commit()
+            db.refresh(user)
+        except IntegrityError:
+            db.rollback()
+            existing = db.scalar(select(User).where(User.email == SYSTEM_SEED_EMAIL))
+            if existing is None:
+                raise
+            return existing
     return user
 
 

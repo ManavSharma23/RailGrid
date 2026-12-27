@@ -8,6 +8,7 @@ from typing import Any, Optional
 
 import httpx
 from sqlalchemy import or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
 from app.config import BACKEND_DIR, get_settings
@@ -157,8 +158,12 @@ def seed_all_trains(db: Session) -> int:
     existing_numbers = set(db.scalars(select(Train.train_number)).all())
     for item in load_seed_trains():
         if str(item["train_number"]).strip() not in existing_numbers:
-            _persist_train_payload(db, item, data_source="SEED")
-            inserted += 1
+            try:
+                _persist_train_payload(db, item, data_source="SEED")
+                inserted += 1
+            except IntegrityError:
+                # Safe when multiple workers run startup lifespan concurrently
+                db.rollback()
     return inserted
 
 

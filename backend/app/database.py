@@ -1,9 +1,11 @@
-"""SQLAlchemy 2.0 engine, session management, and SQLite concurrency guard."""
+"""SQLAlchemy 2.0 engine, pooled cloud DB SSL handling, and SQLite concurrency guard."""
 
 from contextlib import contextmanager
 from datetime import date
+import ssl
 import threading
-from typing import Generator
+from typing import Any, Generator
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from sqlalchemy import create_engine, event
 from sqlalchemy.engine import Engine
@@ -13,16 +15,71 @@ from app.config import get_settings
 
 settings = get_settings()
 
+MANAGED_TLS_HOST_SUFFIXES = (
+    ".aivencloud.com",
+    ".tidbcloud.com",
+    ".psdb.cloud",
+)
+
 
 class Base(DeclarativeBase):
     """Base declarative class for all ORM models."""
 
 
-def _build_engine(database_url: str) -> Engine:
+def _prepare_engine_url_and_args(
+    database_url: str, db_ssl_mode: str = ""
+) -> tuple[str, dict[str, Any]]:
+    """Strip non-driver TLS query flags and build driver-specific SSL connect_args."""
     if database_url.startswith("sqlite"):
+        return database_url, {"check_same_thread": False, "timeout": 30}
+
+    parts = urlsplit(database_url)
+    query_pairs = parse_qsl(parts.query, keep_blank_values=True)
+    cleaned_pairs: list[tuple[str, str]] = []
+    url_ssl_mode = ""
+
+    is_mysql = parts.scheme.startswith("mysql")
+    for key, val in query_pairs:
+        lowered = key.lower()
+        if is_mysql and lowered in {"ssl-mode", "ssl_mode", "sslmode"}:
+            url_ssl_mode = val.strip().lower()
+            continue
+        cleaned_pairs.append((key, val))
+
+    normalized_url = urlunsplit(
+        (parts.scheme, parts.netloc, parts.path, urlencode(cleaned_pairs), parts.fragment)
+    )
+
+    connect_args: dict[str, Any] = {}
+    effective_ssl = (db_ssl_mode or url_ssl_mode).strip().lower()
+    hostname = (parts.hostname or "").lower()
+
+    if is_mysql:
+        if not effective_ssl and hostname.endswith(MANAGED_TLS_HOST_SUFFIXES):
+            effective_ssl = "required"
+
+        if effective_ssl and effective_ssl not in {"disable", "disabled", "false", "0", "off"}:
+            ctx = ssl.create_default_context()
+            if effective_ssl in {"require", "required", "true", "1", "preferred"}:
+                # Encrypt transport cleanly even when cloud providers use custom CA chains
+                ctx.check_hostname = False
+                ctx.verify_mode = ssl.CERT_NONE
+            connect_args["ssl"] = ctx
+    elif parts.scheme.startswith("postgresql") and effective_ssl:
+        has_sslmode = any(k.lower() == "sslmode" for k, _ in cleaned_pairs)
+        if not has_sslmode:
+            connect_args["sslmode"] = "require" if effective_ssl == "required" else effective_ssl
+
+    return normalized_url, connect_args
+
+
+def _build_engine(database_url: str, db_ssl_mode: str = "") -> Engine:
+    final_url, connect_args = _prepare_engine_url_and_args(database_url, db_ssl_mode)
+
+    if final_url.startswith("sqlite"):
         eng = create_engine(
-            database_url,
-            connect_args={"check_same_thread": False, "timeout": 30},
+            final_url,
+            connect_args=connect_args,
             pool_pre_ping=True,
         )
 
@@ -36,15 +93,19 @@ def _build_engine(database_url: str) -> Engine:
 
         return eng
 
-    return create_engine(
-        database_url,
-        pool_pre_ping=True,
-        pool_size=20,
-        max_overflow=20,
-    )
+    engine_kwargs: dict[str, Any] = {
+        "pool_pre_ping": True,
+        "pool_recycle": 280,
+        "pool_size": 20,
+        "max_overflow": 20,
+    }
+    if connect_args:
+        engine_kwargs["connect_args"] = connect_args
+
+    return create_engine(final_url, **engine_kwargs)
 
 
-engine = _build_engine(settings.DATABASE_URL)
+engine = _build_engine(settings.DATABASE_URL, settings.DB_SSL_MODE)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 # Process-level coach-keyed reentrant locks for SQLite (since SQLite lacks row-level FOR UPDATE)
@@ -67,7 +128,7 @@ def get_coach_lock(train_id: int, journey_date: date, coach_code: str) -> thread
 def coach_critical_section(
     db: Session, train_id: int, journey_date: date, coach_code: str
 ) -> Generator[None, None, None]:
-    """Serialize mutations per coach on SQLite; MySQL uses row-level SELECT ... FOR UPDATE."""
+    """Serialize mutations per coach on SQLite; MySQL/Postgres use row-level SELECT ... FOR UPDATE."""
     dialect = db.bind.dialect.name if db.bind is not None else "sqlite"
     if dialect == "sqlite":
         lock = get_coach_lock(train_id, journey_date, coach_code)

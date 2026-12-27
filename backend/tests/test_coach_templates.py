@@ -117,3 +117,32 @@ def test_railradar_normalization_and_extra_coach_codes() -> None:
     assert len(normalized["stops"]) == 2
     assert normalized["coaches"] == ["ENG", "LPR", "B1", "A1", "VP"]
 
+
+def test_health_check_and_production_config_normalization(client: TestClient) -> None:
+    from app.config import Settings
+    from app.database import _prepare_engine_url_and_args
+
+    resp = client.get("/api/health")
+    assert resp.status_code == 200
+    health = resp.json()
+    assert health["status"] == "ok"
+    assert health["db"] in {"mysql", "sqlite", "postgresql"}
+
+    assert Settings.normalize_database_url("mysql://u:p@host:3306/db") == "mysql+pymysql://u:p@host:3306/db"
+    assert Settings.normalize_database_url("postgres://u:p@host:5432/db") == "postgresql+psycopg://u:p@host:5432/db"
+
+    cfg = Settings(
+        CORS_ORIGINS="https://railview.vercel.app/, http://localhost:5173/ ",
+        ENVIRONMENT="production",
+        JWT_SECRET_KEY="railview-dev-secret-change-in-production",
+    )
+    assert cfg.cors_origin_list == ["https://railview.vercel.app", "http://localhost:5173"]
+    assert cfg.is_production is True
+    assert cfg.has_insecure_jwt_secret is True
+
+    cleaned_url, connect_args = _prepare_engine_url_and_args(
+        "mysql+pymysql://avnadmin:pass@db.aivencloud.com:25060/defaultdb?ssl-mode=REQUIRED"
+    )
+    assert "ssl-mode" not in cleaned_url
+    assert "ssl" in connect_args
+

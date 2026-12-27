@@ -9,6 +9,7 @@ from typing import Callable, Optional
 
 from fastapi import HTTPException, status
 from sqlalchemy import and_, delete, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
 from app.config import get_settings
@@ -873,5 +874,9 @@ def seed_demo_partial_bookings(
         inserted += 1
 
     if inserted > 0:
-        db.commit()
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()
+            return 0
     return inserted

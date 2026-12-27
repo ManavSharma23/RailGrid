@@ -11,7 +11,8 @@ import type {
   User,
 } from '../types/train';
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') || '';
+const API_BASE =
+  (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim().replace(/\/+$/, '') || '';
 
 export class ApiError extends Error {
   status: number;
