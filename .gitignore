@@ -4,6 +4,9 @@ backend/.env
 frontend/.env
 frontend/.env.local
 
+# Local AI agent skills / configs
+.agents/
+
 # Python
 __pycache__/
 *.py[cod]
@@ -23,6 +26,7 @@ frontend/node_modules/
 frontend/dist/
 .vite/
 *.tsbuildinfo
+frontend/tsconfig.tsbuildinfo
 
 # OS / Editor
 .DS_Store

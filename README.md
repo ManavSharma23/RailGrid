@@ -41,7 +41,7 @@ Add 2 screenshots in docs/assets/ and uncomment:
   - `2A`: 7 full bays × 6 + Bay 8 half-bay × 4 (46 berths).
   - `1A`: 5 lockable compartments (`Coupe A` + `Cabins B–E`, 18 berths).
   - `CC` / `EC`: 16 rows (`3+2` seating across central aisle, 78 seats).
-- **Tier Filtering & Quick Real-Seat Lookup:** Dim non-matching tiers (`All | Lower | Middle | Upper`) while keeping spatial geometry intact, or look up any ticket's berth rules via `GET /api/coaches/lookup`.
+- **Tier Filtering & Quick Real-Seat Lookup:** Dim non-matching tiers with live coach-aware counts (`All | Lower | Middle | Upper | Side`, omitting `Middle` on `2A`/`1A` and hiding berth pills on `CC`) while keeping spatial geometry intact, or look up any ticket's berth rules via `GET /api/coaches/lookup`.
 - **Multi-Stop Segment Reuse:** Book Seat 15 for `Stop 1 → Stop 3` (`NDLS → RTM`), switch the journey selector to `Stop 3 → Stop 6`, and see Seat 15 immediately turn `AVAILABLE`.
 - **Two-Stage Holds & ACID Concurrency:** 5-minute temporary seat holds (`seat_locks`) + transactional confirmation (`SELECT ... FOR UPDATE` on MySQL/Postgres, coach-keyed `RLock` on SQLite) verified with a live **20-Request Race Simulator** (`1 Confirmed`, `19 × 409 Conflict`).
 - **JWT Auth, My Bookings & Cancellation:** `bcrypt` password hashing, `HS256` JWT tokens, 1-click Demo Traveler login (`demo@railview.in`), ownership checks (`403` on foreign cancel), and instant inventory restoration on cancellation.
@@ -258,13 +258,14 @@ erDiagram
 
 ## Quick Start (Local Development)
 
-### 1. Backend
+### 1. Backend (MySQL 8.0)
+Ensure MySQL 8.0 is running locally and create the runtime + test databases (`CREATE DATABASE IF NOT EXISTS railview; CREATE DATABASE IF NOT EXISTS railview_test;`):
 ```bash
 cd backend
 python3.11 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env
+cp .env.example .env   # set DATABASE_URL=mysql+pymysql://...
 uvicorn app.main:app --reload --port 8000
 ```
 - **Swagger UI:** `http://127.0.0.1:8000/docs`
@@ -397,7 +398,7 @@ RailView/
 
 | Variable | Required | Description |
 | :--- | :---: | :--- |
-| `DATABASE_URL` | Prod | SQLAlchemy connection string (e.g., `mysql+pymysql://...` or `postgresql://...`; defaults to local SQLite) |
+| `DATABASE_URL` | Prod / Local | SQLAlchemy connection string (defaults to local MySQL 8.0 `mysql+pymysql://root@127.0.0.1:3306/railview`; supports `postgresql://...`) |
 | `JWT_SECRET_KEY` | Yes | Strong random secret used to sign `HS256` tokens |
 | `RAIL_API_URL` | Optional | Live railway API base URL (e.g., `https://api.railradar.in`) |
 | `RAIL_API_KEY` | Optional | API key for external train lookups outside the 14 seeded trains |
